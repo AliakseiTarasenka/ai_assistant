@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
     database_url: str
+    max_distance: float = 0.25
 
     model_config = SettingsConfigDict(
         env_file = BASE_DIR / ".env",
