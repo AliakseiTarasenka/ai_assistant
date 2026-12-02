@@ -18,3 +18,8 @@ class ChatResponse(BaseModel):
     needs_human_support: bool = Field(
         description="Требуется ли помощь поддержки"
     )
+
+
+class AgentResponse(BaseModel):
+    answer: str
+    ticket_id: int | None

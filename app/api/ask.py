@@ -45,8 +45,7 @@ def ask_agent(
         }
     )
 
-    return ChatResponse(
-        answer=results["messages"][-1].text,
-        source_ids=[],
-        needs_human_support=False,
-    )
+    for message in results["messages"]:
+        message.pretty_print()
+
+    return results["structured_response"]
