@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from langchain_core.language_models import BaseChatModel
 from sqlalchemy.orm import Session
@@ -10,7 +11,7 @@ from app.ai.llm import get_llm
 from app.ai.workflow import build_workflow
 from app.db.session import get_db
 from app.schemas.ask import AgentRequest, ChatRequest, ChatResponse, WorkflowResponse
-from app.services.chat import answer
+from app.services.chat import answer, answer_stream
 
 
 router = APIRouter()
@@ -28,6 +29,18 @@ def ask(
         print("Зовём поддержку!")
 
     return response
+
+
+@router.post("/ask/stream", response_class=EventSourceResponse)
+def ask_stream(
+    payload: ChatRequest,
+    llm: Annotated[BaseChatModel, Depends(get_llm)],
+    db: Annotated[Session, Depends(get_db)]
+):
+    for text in answer_stream(db, payload.question, llm):
+        yield ServerSentEvent(raw_data=text)
+
+    yield ServerSentEvent(event="done", raw_data="done")
 
 
 @router.post("/agent")
