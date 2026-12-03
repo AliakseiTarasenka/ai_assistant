@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from fastapi.sse import EventSourceResponse, ServerSentEvent
+from langfuse.langchain import CallbackHandler
 
 from langchain_core.language_models import BaseChatModel
 from sqlalchemy.orm import Session
@@ -15,6 +16,8 @@ from app.services.chat import answer, answer_stream
 
 
 router = APIRouter()
+
+langfuse_handler = CallbackHandler()
 
 
 @router.post("/ask")
@@ -55,7 +58,8 @@ def ask_agent(
         config={
             "configurable": {
                 "thread_id": payload.thread_id
-            }
+            },
+            "callbacks": [langfuse_handler]
         }
     )
 

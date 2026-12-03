@@ -2,6 +2,7 @@ from enum import StrEnum
 from functools import cache
 
 from langchain.embeddings import init_embeddings
+from langfuse import observe
 
 from app.config import settings
 
@@ -20,6 +21,7 @@ def get_embeddings():
     )
 
 
+@observe()
 def embed(texts: list[str], task_type: EmbeddingTaskType) -> list[list[float]]:
     embeddings = get_embeddings()
 
