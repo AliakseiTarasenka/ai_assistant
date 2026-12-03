@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.ai.agent import build_agent
 from app.ai.llm import get_llm
+from app.ai.workflow import build_workflow
 from app.db.session import get_db
-from app.schemas.ask import AgentRequest, ChatRequest, ChatResponse
+from app.schemas.ask import AgentRequest, ChatRequest, ChatResponse, WorkflowResponse
 from app.services.chat import answer
 
 
@@ -49,3 +50,15 @@ def ask_agent(
         message.pretty_print()
 
     return results["structured_response"]
+
+
+@router.post("/workflow")
+def ask_agent_graph(
+    payload: ChatRequest,
+    llm: Annotated[BaseChatModel, Depends(get_llm)],
+    db: Annotated[Session, Depends(get_db)]
+):
+    workflow = build_workflow(db, llm)
+    print(workflow.get_graph().draw_mermaid())
+    result = workflow.invoke({"question": payload.question})
+    return WorkflowResponse(answer=result["answer"], category=result["category"])
