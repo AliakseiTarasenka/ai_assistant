@@ -16,8 +16,9 @@ class EmbeddingTaskType(StrEnum):
 def get_embeddings():
     return init_embeddings(
         settings.embedding_model,
+        provider="google_genai",
         api_key=settings.chat_model_api_key,
-        dimensions=settings.embedding_dimensions,
+        output_dimensionality=settings.embedding_dimensions,
     )
 
 

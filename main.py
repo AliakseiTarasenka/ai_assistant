@@ -1,6 +1,5 @@
 from enum import StrEnum
 import os
-from pathlib import Path
 import sys
 
 from google import genai
@@ -18,13 +17,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-BASE_DIR = Path(__file__).resolve().parent
 
 EMBEDDING_MODEL = "gemini-embedding-001"
 DIMENSIONS = 768
 CHAT_MODEL = "gemini-3.6-flash"
 
 DATABASE_URL = os.environ["DATABASE_URL"]
+MAX_DISTANCE = float(os.getenv("MAX_DISTANCE", "0.25"))
 
 SYSTEM_PROMPT = """Ты ассистент поддержки SaaS-сервиса. Отвечай кратко на русском.
 Факты о сервисе бери только из найденных фрагментов базы знаний.
@@ -56,44 +55,25 @@ def embed(texts: list[str], task_type: EmbeddingTaskType) -> list[list[float]]:
 
 
 def index_documents():
-    paths = (BASE_DIR / "data" / "docs").glob("*")
-    doc_texts = [path.read_text() for path in paths]
+    from scripts.index_documents import main as run_indexing
 
-    with psycopg.connect(DATABASE_URL) as conn:
-        conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
-        conn.execute(f"""
-            CREATE TABLE IF NOT EXISTS chunks (
-                id SERIAL PRIMARY KEY,
-                content TEXT NOT NULL,
-                embedding vector({DIMENSIONS}) NOT NULL
-            )
-        """)
-        register_vector(conn)
-
-        vectors = embed(texts=doc_texts, task_type="RETRIEVAL_DOCUMENT")
-
-        for text, vector in zip(doc_texts, vectors):
-            conn.execute(
-                """
-                INSERT INTO chunks (content, embedding)
-                VALUES (%s, %s)
-                """, (text, Vector(vector))
-            )
+    run_indexing()
 
 
 def search(question: str, top_k: int = 3):
     with psycopg.connect(DATABASE_URL) as conn:
         register_vector(conn)
 
-        question_vector = Vector(embed([question], task_type="RETRIEVAL_QUERY")[0])
+        question_vector = Vector(embed([question], task_type=EmbeddingTaskType.RETRIEVAL_QUERY)[0])
 
         return conn.execute(
             """
-            SELECT id, content, embedding <=> %s AS distance
+            SELECT id, content, embedding <=> %(vector)s AS distance
             FROM chunks
+            WHERE (embedding <=> %(vector)s) <= %(max_distance)s
             ORDER BY distance
-            LIMIT %s
-            """, (question_vector, top_k)
+            LIMIT %(top_k)s
+            """, {"vector": question_vector, "max_distance": MAX_DISTANCE, "top_k": top_k}
         ).fetchall()
 
 
@@ -105,6 +85,8 @@ def get_context(question: str):
 
 def answer(question: str, llm: ChatGoogleGenerativeAI):
     context = get_context(question)
+    if not context:
+        return "В базе знаний нет информации для ответа"
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", SYSTEM_PROMPT),
@@ -124,7 +106,6 @@ def search_base(question: str):
 def main():
     if "index" in sys.argv:
         index_documents()
-        print("Документы проиндексированы")
         return
     
     llm = ChatGoogleGenerativeAI(
@@ -150,7 +131,7 @@ def main():
                 print(f"ID: {id} | Distance: {distance:.4f}")
                 print(content)
                 print("---------------------")
-        if "agent" in sys.argv:
+        elif "agent" in sys.argv:
             result = agent.invoke({"messages": [
                 {"role": "user", "content": question}
             ]})

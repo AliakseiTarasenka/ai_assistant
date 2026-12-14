@@ -1,5 +1,5 @@
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import Index, Text
+from sqlalchemy import Index, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.config import settings
@@ -12,6 +12,7 @@ class Base(DeclarativeBase):
 class Chunk(Base):
     __tablename__ = "chunks"
     __table_args__ = (
+        UniqueConstraint("source", "chunk_index", name="uq_chunks_source_index"),
         Index(
             "ix_chunks_embedding",
             "embedding",
@@ -21,6 +22,9 @@ class Chunk(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(Text)
+    chunk_index: Mapped[int]
+    content_hash: Mapped[str] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float]] = mapped_column(
         Vector(settings.embedding_dimensions)
