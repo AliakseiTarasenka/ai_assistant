@@ -1,8 +1,8 @@
+from langchain.agents import create_agent
+from langchain.agents.structured_output import ToolStrategy
 from langchain.tools import ToolRuntime, tool
 from langchain_core.language_models import BaseChatModel
-from langchain.agents import create_agent
 from langgraph.checkpoint.memory import InMemorySaver
-from langchain.agents.structured_output import ToolStrategy
 
 from app.ai.prompts import AGENT_SYSTEM_PROMPT
 from app.db.session import SessionLocal
@@ -10,7 +10,6 @@ from app.repositories.support_tickets import save_ticket
 from app.schemas.ask import AgentResponse
 from app.services.billing import read_payment_history, read_subscription
 from app.services.knowledge import get_context
-
 
 memory_saver = InMemorySaver()
 
@@ -37,7 +36,7 @@ def create_support_ticket(description: str, runtime: ToolRuntime):
 
     with SessionLocal.begin() as db:
         ticket_id = save_ticket(db, thread_id, description)
-    
+
     return {"ticket_id": ticket_id}
 
 
@@ -51,8 +50,13 @@ def search_base(question: str):
 def build_agent(llm: BaseChatModel):
     return create_agent(
         model=llm,
-        tools=[search_base, get_subscription, get_payment_history, create_support_ticket],
+        tools=[
+            search_base,
+            get_subscription,
+            get_payment_history,
+            create_support_ticket,
+        ],
         system_prompt=AGENT_SYSTEM_PROMPT,
         checkpointer=memory_saver,
-        response_format=ToolStrategy(AgentResponse)
+        response_format=ToolStrategy(AgentResponse),
     )

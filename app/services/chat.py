@@ -17,10 +17,12 @@ def answer(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> ChatRespo
             needs_human_support=True,
         )
 
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", SYSTEM_PROMPT),
-        ("human", "Контекст: {context}. Вопрос: {question}")
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", SYSTEM_PROMPT),
+            ("human", "Контекст: {context}. Вопрос: {question}"),
+        ]
+    )
 
     llm = llm.with_structured_output(ChatResponse)
 
@@ -28,17 +30,21 @@ def answer(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> ChatRespo
     return chain.invoke({"context": context, "question": question})
 
 
-def answer_stream(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> ChatResponse:
+def answer_stream(
+    db: Session, question: str, llm: ChatGoogleGenerativeAI
+) -> ChatResponse:
     context = get_context(db, question)
 
     if not context:
         yield "В базе знаний нет информации для ответа."
         return
 
-    prompt = ChatPromptTemplate.from_messages([
-        ("system", SYSTEM_PROMPT),
-        ("human", "Контекст: {context}. Вопрос: {question}")
-    ])
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", SYSTEM_PROMPT),
+            ("human", "Контекст: {context}. Вопрос: {question}"),
+        ]
+    )
 
     chain = prompt | llm
 

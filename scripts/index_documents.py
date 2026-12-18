@@ -38,9 +38,11 @@ def sync_chunks(db: Session, directory: Path) -> tuple[int, int, int]:
     reused = {by_hash[digest] for _, _, digest in changes if digest in by_hash}
     vectors = {}
     if reused:
-        vectors.update(db.execute(
-            select(Chunk.content_hash, Chunk.embedding).where(Chunk.id.in_(reused))
-        ).all())
+        vectors.update(
+            db.execute(
+                select(Chunk.content_hash, Chunk.embedding).where(Chunk.id.in_(reused))
+            ).all()
+        )
     if missing:
         generated = embed(list(missing.values()), EmbeddingTaskType.RETRIEVAL_DOCUMENT)
         vectors.update(zip(missing, generated, strict=True))
@@ -62,8 +64,10 @@ def main() -> None:
         db.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         Chunk.__table__.create(db.connection(), checkfirst=True)
         changed, deleted, generated = sync_chunks(db, BASE_DIR / "data" / "docs")
-    print(f"Добавлено или обновлено фрагментов: {changed}, удалено: {deleted}, "
-          f"новых векторов: {generated}")
+    print(
+        f"Добавлено или обновлено фрагментов: {changed}, удалено: {deleted}, "
+        f"новых векторов: {generated}"
+    )
 
 
 if __name__ == "__main__":

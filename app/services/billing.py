@@ -12,7 +12,7 @@ def read_subscription():
 def read_payment_history(billing_id):
     if billing_id != BILLING_ID:
         return "Аккаунт не найден"
-    
+
     return [
         {"date": "2026-11-15", "amount": 1490, "status": "paid"},
         {"date": "2026-10-15", "amount": 1490, "status": "paid"},
