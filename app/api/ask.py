@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from langchain_core.language_models import BaseChatModel
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langfuse.langchain import CallbackHandler
 from sqlalchemy.orm import Session
 
@@ -21,7 +22,7 @@ langfuse_handler = CallbackHandler()
 @router.post("/ask")
 def ask(
     payload: ChatRequest,
-    llm: Annotated[BaseChatModel, Depends(get_llm)],
+    llm: Annotated[ChatGoogleGenerativeAI, Depends(get_llm)],
     db: Annotated[Session, Depends(get_db)],
 ):
     response = answer(db, payload.question, llm)
@@ -35,7 +36,7 @@ def ask(
 @router.post("/ask/stream", response_class=EventSourceResponse)
 def ask_stream(
     payload: ChatRequest,
-    llm: Annotated[BaseChatModel, Depends(get_llm)],
+    llm: Annotated[ChatGoogleGenerativeAI, Depends(get_llm)],
     db: Annotated[Session, Depends(get_db)],
 ):
     for text in answer_stream(db, payload.question, llm):
