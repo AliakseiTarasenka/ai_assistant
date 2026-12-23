@@ -6,7 +6,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings import EmbeddingTaskType, embed
-from app.config import BASE_DIR
+from app.core.config import BASE_DIR
 from app.db.models import Chunk
 from app.db.session import SessionLocal
 from app.repositories.chunks import load_chunk_metadata
@@ -60,9 +60,6 @@ def sync_chunks(db: Session, directory: Path) -> tuple[int, int, int]:
 
 def main() -> None:
     with SessionLocal.begin() as db:
-        # Keep the standalone CLI usable on a fresh PostgreSQL database.
-        db.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        Chunk.__table__.create(db.connection(), checkfirst=True)
         changed, deleted, generated = sync_chunks(db, BASE_DIR / "data" / "docs")
     print(
         f"Добавлено или обновлено фрагментов: {changed}, удалено: {deleted}, "

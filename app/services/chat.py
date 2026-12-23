@@ -1,3 +1,6 @@
+import logging
+from time import monotonic
+
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 from sqlalchemy.orm import Session
@@ -5,6 +8,8 @@ from sqlalchemy.orm import Session
 from app.ai.prompts import SYSTEM_PROMPT
 from app.schemas.ask import ChatResponse
 from app.services.knowledge import get_context
+
+logger = logging.getLogger("uvicorn.error")
 
 
 def answer(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> ChatResponse:
@@ -27,7 +32,11 @@ def answer(db: Session, question: str, llm: ChatGoogleGenerativeAI) -> ChatRespo
     llm = llm.with_structured_output(ChatResponse)
 
     chain = prompt | llm
-    return chain.invoke({"context": context, "question": question})
+    started = monotonic()
+    try:
+        return chain.invoke({"context": context, "question": question})
+    finally:
+        logger.info("Chat generation took %.2fs", monotonic() - started)
 
 
 def answer_stream(

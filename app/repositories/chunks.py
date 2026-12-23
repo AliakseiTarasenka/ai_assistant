@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session, defer
 
-from app.config import settings
+from app.core.config import settings
 from app.db.models import Chunk
 
 

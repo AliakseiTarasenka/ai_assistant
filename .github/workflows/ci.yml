@@ -55,7 +55,5 @@ jobs:
           python-version: "3.12"
           enable-cache: true
       - run: uv sync --locked --no-dev
-      - name: Enable pgvector
-        run: psql "$DATABASE_URL" -c "CREATE EXTENSION IF NOT EXISTS vector"
       - run: uv run --no-sync python -m alembic upgrade head
       - run: uv run --no-sync python -m unittest discover -s tests -v
