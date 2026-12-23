@@ -3,8 +3,7 @@ from pathlib import Path
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -13,6 +12,8 @@ class Settings(BaseSettings):
     )
     chat_model: str = "gemini-3.6-flash"
     chat_model_provider: str = "google_genai"
+    chat_model_timeout: float = Field(default=60, gt=0)
+    chat_model_max_retries: int = Field(default=3, ge=1)
     embedding_model: str = "gemini-embedding-001"
     embedding_dimensions: int = 768
     database_url: str
@@ -26,9 +27,7 @@ class Settings(BaseSettings):
         return url
 
     model_config = SettingsConfigDict(
-        env_file = BASE_DIR / ".env",
-        case_sensitive=False,
-        extra="ignore"
+        env_file=BASE_DIR / ".env", case_sensitive=False, extra="ignore"
     )
 
 

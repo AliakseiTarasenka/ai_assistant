@@ -4,7 +4,8 @@ from functools import cache
 from langchain.embeddings import init_embeddings
 from langfuse import observe
 
-from app.config import settings
+from app.core.config import settings
+from app.core.tracing import tracing_enabled
 
 
 class EmbeddingTaskType(StrEnum):
@@ -22,7 +23,7 @@ def get_embeddings():
     )
 
 
-@observe()
+@(observe() if tracing_enabled else lambda fn: fn)
 def embed(texts: list[str], task_type: EmbeddingTaskType) -> list[list[float]]:
     embeddings = get_embeddings()
 

@@ -14,12 +14,8 @@ class AgentRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
-    source_ids: list[int] = Field(
-        description="ID использованных документов"
-    )
-    needs_human_support: bool = Field(
-        description="Требуется ли помощь поддержки"
-    )
+    source_ids: list[int] = Field(description="ID использованных документов")
+    needs_human_support: bool = Field(description="Требуется ли помощь поддержки")
 
 
 class AgentResponse(BaseModel):

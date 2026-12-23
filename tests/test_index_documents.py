@@ -1,5 +1,5 @@
-from tempfile import TemporaryDirectory
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -32,7 +32,9 @@ class IndexTests(TestCase):
             path.write_text(second + "\n\n" + first)
             self.assertEqual(sync_chunks(db, directory), (2, 0, 0))
             embed.assert_not_called()
-            self.assertEqual(db.scalar(select(Chunk.embedding).where(Chunk.chunk_index == 0))[0], 700)
+            self.assertEqual(
+                db.scalar(select(Chunk.embedding).where(Chunk.chunk_index == 0))[0], 700
+            )
             path.write_text("changed")
             (directory / "copy.md").write_text("changed")
             self.assertEqual(sync_chunks(db, directory), (2, 1, 1))

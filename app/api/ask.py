@@ -2,29 +2,31 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from fastapi.sse import EventSourceResponse, ServerSentEvent
-from langfuse.langchain import CallbackHandler
-
+from google.genai.errors import ServerError
 from langchain_core.language_models import BaseChatModel
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langfuse.langchain import CallbackHandler
 from sqlalchemy.orm import Session
 
 from app.ai.agent import build_agent
 from app.ai.llm import get_llm
 from app.ai.workflow import build_workflow
+from app.api.errors import provider_error
+from app.core.tracing import tracing_enabled
 from app.db.session import get_db
-from app.schemas.ask import AgentRequest, ChatRequest, ChatResponse, WorkflowResponse
+from app.schemas.ask import AgentRequest, ChatRequest, WorkflowResponse
 from app.services.chat import answer, answer_stream
-
 
 router = APIRouter()
 
-langfuse_handler = CallbackHandler()
+langfuse_handler = CallbackHandler() if tracing_enabled else None
 
 
 @router.post("/ask")
 def ask(
     payload: ChatRequest,
-    llm: Annotated[BaseChatModel, Depends(get_llm)],
-    db: Annotated[Session, Depends(get_db)]
+    llm: Annotated[ChatGoogleGenerativeAI, Depends(get_llm)],
+    db: Annotated[Session, Depends(get_db)],
 ):
     response = answer(db, payload.question, llm)
 
@@ -37,11 +39,16 @@ def ask(
 @router.post("/ask/stream", response_class=EventSourceResponse)
 def ask_stream(
     payload: ChatRequest,
-    llm: Annotated[BaseChatModel, Depends(get_llm)],
-    db: Annotated[Session, Depends(get_db)]
+    llm: Annotated[ChatGoogleGenerativeAI, Depends(get_llm)],
+    db: Annotated[Session, Depends(get_db)],
 ):
-    for text in answer_stream(db, payload.question, llm):
-        yield ServerSentEvent(raw_data=text)
+    try:
+        for text in answer_stream(db, payload.question, llm):
+            yield ServerSentEvent(raw_data=text)
+    except ServerError as exc:
+        status, detail = provider_error(exc)
+        yield ServerSentEvent(event="error", data={"status": status, "detail": detail})
+        return
 
     yield ServerSentEvent(event="done", raw_data="done")
 
@@ -56,11 +63,9 @@ def ask_agent(
     results = agent.invoke(
         {"messages": [("human", payload.question)]},
         config={
-            "configurable": {
-                "thread_id": payload.thread_id
-            },
-            "callbacks": [langfuse_handler]
-        }
+            "configurable": {"thread_id": payload.thread_id},
+            "callbacks": [langfuse_handler] if langfuse_handler else [],
+        },
     )
 
     for message in results["messages"]:
@@ -73,7 +78,7 @@ def ask_agent(
 def ask_agent_graph(
     payload: ChatRequest,
     llm: Annotated[BaseChatModel, Depends(get_llm)],
-    db: Annotated[Session, Depends(get_db)]
+    db: Annotated[Session, Depends(get_db)],
 ):
     workflow = build_workflow(db, llm)
     print(workflow.get_graph().draw_mermaid())
