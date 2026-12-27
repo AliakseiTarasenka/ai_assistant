@@ -1,11 +1,11 @@
 from sqlalchemy.orm import Session
 
-from app.ai.embeddings import EmbeddingTaskType, embed
+from app.ai.embeddings import embed_query
 from app.repositories.chunks import search_chunks
 
 
 def search(db: Session, question: str, top_k: int = 3):
-    vector = embed([question], task_type=EmbeddingTaskType.RETRIEVAL_QUERY)[0]
+    vector = embed_query(question)
     return search_chunks(db, vector, top_k)
 
 
