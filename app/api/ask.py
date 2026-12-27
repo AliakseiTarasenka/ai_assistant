@@ -6,15 +6,16 @@ from google.genai.errors import ServerError
 from langchain_core.language_models import BaseChatModel
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langfuse.langchain import CallbackHandler
+from langgraph.graph.state import CompiledStateGraph
 from sqlalchemy.orm import Session
 
-from app.ai.agent import build_agent
+from app.ai.agent import get_agent
 from app.ai.llm import get_llm
 from app.ai.workflow import build_workflow
 from app.api.errors import provider_error
 from app.core.tracing import tracing_enabled
 from app.db.session import get_db
-from app.schemas.ask import AgentRequest, ChatRequest, WorkflowResponse
+from app.schemas.ask import AgentRequest, AgentResponse, ChatRequest, WorkflowResponse
 from app.services.chat import answer, answer_stream
 
 router = APIRouter()
@@ -55,10 +56,8 @@ def ask_stream(
 
 @router.post("/agent")
 def ask_agent(
-    payload: AgentRequest,
-    llm: Annotated[BaseChatModel, Depends(get_llm)],
-):
-    agent = build_agent(llm)
+    payload: AgentRequest, agent: Annotated[CompiledStateGraph, Depends(get_agent)]
+) -> AgentResponse:
 
     results = agent.invoke(
         {"messages": [("human", payload.question)]},

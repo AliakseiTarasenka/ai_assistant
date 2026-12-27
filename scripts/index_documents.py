@@ -5,7 +5,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.ai.embeddings import EmbeddingTaskType, embed
+from app.ai.embeddings import embed_documents
 from app.core.config import BASE_DIR
 from app.db.models import Chunk
 from app.db.session import SessionLocal
@@ -44,7 +44,7 @@ def sync_chunks(db: Session, directory: Path) -> tuple[int, int, int]:
             ).all()
         )
     if missing:
-        generated = embed(list(missing.values()), EmbeddingTaskType.RETRIEVAL_DOCUMENT)
+        generated = embed_documents(list(missing.values()))
         vectors.update(zip(missing, generated, strict=True))
 
     for row, content, digest in changes:

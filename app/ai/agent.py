@@ -1,9 +1,13 @@
+from functools import cache
+
 from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langchain.tools import ToolRuntime, tool
 from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph.state import CompiledStateGraph
 
+from app.ai.llm import get_llm
 from app.ai.prompts import AGENT_SYSTEM_PROMPT
 from app.db.session import SessionLocal
 from app.repositories.support_tickets import save_ticket
@@ -60,3 +64,8 @@ def build_agent(llm: BaseChatModel):
         checkpointer=memory_saver,
         response_format=ToolStrategy(AgentResponse),
     )
+
+
+@cache
+def get_agent() -> CompiledStateGraph:
+    return build_agent(get_llm())

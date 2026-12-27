@@ -9,7 +9,7 @@ def search_chunks(db: Session, vector: list[float], top_k: int = 3):
     distance = Chunk.embedding.cosine_distance(vector)
     stmt = (
         select(Chunk.id, Chunk.content, distance)
-        .where(distance <= settings.max_distance)
+        .where(distance <= settings.max_distance)  # similarity threshold
         .order_by(distance)
         .limit(top_k)
     )

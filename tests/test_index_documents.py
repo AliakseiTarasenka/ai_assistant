@@ -11,9 +11,9 @@ from scripts.index_documents import sync_chunks
 
 
 class IndexTests(TestCase):
-    @patch("scripts.index_documents.embed")
+    @patch("scripts.index_documents.embed_documents")
     def test_incremental_sync(self, embed):
-        embed.side_effect = lambda texts, task: [[float(len(t))] * 768 for t in texts]
+        embed.side_effect = lambda texts: [[float(len(t))] * 768 for t in texts]
         with TemporaryDirectory() as folder, SessionLocal() as db:
             db.execute(text("""
                 CREATE TEMPORARY TABLE chunks (
